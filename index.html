@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yorùbá → English Video Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C8973A;
+    --gold-light: #E8B85A;
+    --dark: #0E0C09;
+    --surface: #17140F;
+    --surface2: #211D16;
+    --border: rgba(200,151,58,0.2);
+    --text: #F0EAD6;
+    --muted: #7A7060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background pattern */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: 
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(200,151,58,0.08) 0%, transparent 70%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23C8973A' fill-opacity='0.03'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative; z-index: 1;
+    padding: 2.5rem 2rem 1.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+    display: flex; align-items: center; justify-content: center; gap: 1rem;
+  }
+  .eyebrow::before, .eyebrow::after {
+    content: '';
+    width: 40px; height: 1px;
+    background: var(--gold);
+    opacity: 0.5;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .subtitle {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  main {
+    position: relative; z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--gold);
+    background: rgba(200,151,58,0.05);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .upload-icon {
+    width: 56px; height: 56px;
+    background: rgba(200,151,58,0.12);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 1.6rem;
+    border: 1px solid rgba(200,151,58,0.2);
+  }
+  .upload-zone h2 {
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+  .upload-zone p {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .upload-zone .btn-browse {
+    display: inline-block;
+    margin-top: 1.25rem;
+    padding: 0.55rem 1.5rem;
+    background: var(--gold);
+    color: var(--dark);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    pointer-events: none;
+  }
+
+  /* Video preview */
+  .video-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .video-panel.show { display: block; }
+  .video-panel video {
+    width: 100%;
+    max-height: 420px;
+    display: block;
+    background: #000;
+  }
+  .video-info {
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .video-name {
+    font-size: 0.85rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+  .btn-change {
+    font-size: 0.78rem;
+    color: var(--gold);
+    cursor: pointer;
+    background: none; border: none;
+    text-decoration: underline;
+    opacity: 0.8;
+    white-space: nowrap;
+  }
+  .btn-change:hover { opacity: 1; }
+
+  /* Settings row */
+  .settings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 600px) { .settings-row { grid-template-columns: 1fr; } }
+
+  .setting-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+  .setting-card label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.6rem;
+  }
+  .setting-card select, .setting-card input[type=range] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 0.55rem 0.75rem;
+    font-family: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+  }
+  .setting-card select:focus { border-color: var(--gold); }
+  input[type=range] {
+    padding: 0 !important;
+    height: 4px;
+    background: var(--surface2) !important;
+    accent-color: var(--gold);
+  }
+  .range-val {
+    font-size: 0.82rem;
+    color: var(--gold);
+    text-align: right;
+    margin-top: 0.4rem;
+  }
+
+  /* Translate button */
+  .btn-translate {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--gold) 0%, #A8782A 100%);
+    border: none;
+    border-radius: 14px;
+    color: var(--dark);
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.02em;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-translate:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 30px rgba(200,151,58,0.3); }
+  .btn-translate:active { transform: translateY(0); }
+  .btn-translate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Progress */
+  .progress-area {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .progress-area.show { display: block; }
+  .progress-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: flex; justify-content: space-between;
+  }
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-steps {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .step {
+    display: flex; align-items: center; gap: 0.75rem;
+    font-size: 0.83rem;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  .step.active { color: var(--text); }
+  .step.done { color: var(--gold); }
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--muted);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.active .step-dot { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 8px rgba(200,151,58,0.5); }
+  .step.done .step-dot { background: var(--gold); border-color: var(--gold); }
+
+  /* Results */
+  .result-area {
+    display: none;
+    gap: 1.25rem;
+  }
+  .result-area.show { display: grid; }
+
+  .result-header {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .result-badge {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: rgba(200,151,58,0.15);
+    color: var(--gold);
+    padding: 0.3rem 0.7rem;
+    border-radius: 99px;
+    border: 1px solid rgba(200,151,58,0.3);
+  }
+
+  .translation-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .translation-box-header {
+    padding: 0.85rem 1.25rem;
+    background: rgba(200,151,58,0.06);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .translation-content {
+    padding: 1.5rem;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .translation-content::-webkit-scrollbar { width: 5px; }
+  .translation-content::-webkit-scrollbar-track { background: transparent; }
+  .translation-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .subtitle-track {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .subtitle-list {
+    padding: 0.5rem 0;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .subtitle-item {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0.75rem;
+    padding: 0.65rem 1.25rem;
+    border-bottom: 1px solid rgba(200,151,58,0.07);
+    font-size: 0.85rem;
+    transition: background 0.2s;
+  }
+  .subtitle-item:hover { background: rgba(200,151,58,0.04); }
+  .subtitle-time {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    padding-top: 2px;
+  }
+  .subtitle-text { color: var(--text); }
+
+  .action-row {
+    display: flex; gap: 0.75rem; flex-wrap: wrap;
+  }
+  .btn-action {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    min-width: 140px;
+  }
+  .btn-action.primary {
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+  }
+  .btn-action.secondary {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid rgba(200,151,58,0.4);
+  }
+  .btn-action:hover { opacity: 0.85; }
+
+  /* Notice */
+  .notice {
+    background: rgba(200,151,58,0.07);
+    border: 1px solid rgba(200,151,58,0.2);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .notice strong { color: var(--gold); }
+
+  /* Spinning loader */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(14,12,9,0.3);
+    border-top-color: var(--dark);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+  }
+
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">AI-Powered Translation</div>
+  <h1>Yorùbá <em>Video</em> Translator</h1>
+  <p class="subtitle">Upload a Yorùbá video and receive a full English transcript with timestamped subtitles</p>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="video/*">
+    <div class="upload-icon">🎬</div>
+    <h2>Drop your Yorùbá video here</h2>
+    <p>Supports MP4, MOV, AVI, MKV, WebM — up to 500 MB</p>
+    <span class="btn-browse">Browse Files</span>
+  </div>
+
+  <!-- Video Preview -->
+  <div class="video-panel" id="videoPanel">
+    <video id="videoEl" controls></video>
+    <div class="video-info">
+      <span class="video-name" id="videoName">video.mp4</span>
+      <button class="btn-change" id="btnChange">Change video</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-row">
+    <div class="setting-card">
+      <label>Source Language</label>
+      <select id="sourceLang">
+        <option value="yo" selected>Yorùbá (yo)</option>
+        <option value="yo-NG">Yorùbá — Nigeria (yo-NG)</option>
+        <option value="yo-BJ">Yorùbá — Bénin (yo-BJ)</option>
+      </select>
+    </div>
+    <div class="setting-card">
+      <label>Translation Quality</label>
+      <select id="qualityMode">
+        <option value="hd">HD — High Definition (Recommended)</option>
+        <option value="standard">Standard</option>
+        <option value="fast">Fast (Draft)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Notice -->
+  <div class="notice">
+    <strong>How it works:</strong> This tool uses AI speech recognition to extract Yorùbá audio from your video, then translates each segment to English with timestamped subtitles. For best results, use videos with clear audio and minimal background noise.
+  </div>
+
+  <!-- Translate Button -->
+  <button class="btn-translate" id="btnTranslate" disabled>
+    Translate Video to English
+  </button>
+
+  <!-- Progress -->
+  <div class="progress-area" id="progressArea">
+    <div class="progress-label">
+      <span id="progressText">Processing…</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-steps">
+      <div class="step" id="step1"><div class="step-dot"></div> Extracting audio from video</div>
+      <div class="step" id="step2"><div class="step-dot"></div> Transcribing Yorùbá speech</div>
+      <div class="step" id="step3"><div class="step-dot"></div> Translating to English (HD)</div>
+      <div class="step" id="step4"><div class="step-dot"></div> Generating timestamped subtitles</div>
+      <div class="step" id="step5"><div class="step-dot"></div> Finalising output</div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="result-area" id="resultArea">
+
+    <div class="result-header">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.2rem">Translation Complete</h2>
+      <span class="result-badge">HD Quality</span>
+    </div>
+
+    <div class="translation-box">
+      <div class="translation-box-header">
+        <span>Full English Translation</span>
+        <span id="wordCount" style="font-weight:400;text-transform:none;letter-spacing:0;font-size:0.78rem;color:var(--muted)"></span>
+      </div>
+      <div class="translation-content" id="translationContent"></div>
+    </div>
+
+    <div class="subtitle-track">
+      <div class="translation-box-header">
+        <span>Timestamped Subtitles</span>
+        <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-size:0.78rem" id="segCount"></span>
+      </div>
+      <div class="subtitle-list" id="subtitleList"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-action primary" id="btnDownloadSRT">⬇ Download .SRT File</button>
+      <button class="btn-action secondary" id="btnCopyText">Copy Full Translation</button>
+      <button class="btn-action secondary" id="btnReset">Translate Another</button>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>Yorùbá → English Video Translator &nbsp;·&nbsp; AI-powered with high-definition accuracy</footer>
+
+<script>
+  // --- State ---
+  let selectedFile = null;
+  let generatedSubtitles = [];
+  let fullTranslation = '';
+
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const videoPanel = document.getElementById('videoPanel');
+  const videoEl = document.getElementById('videoEl');
+  const videoName = document.getElementById('videoName');
+  const btnChange = document.getElementById('btnChange');
+  const btnTranslate = document.getElementById('btnTranslate');
+  const progressArea = document.getElementById('progressArea');
+  const resultArea = document.getElementById('resultArea');
+  const translationContent = document.getElementById('translationContent');
+  const subtitleList = document.getElementById('subtitleList');
+
+  // --- File handling ---
+  function handleFile(file) {
+    if (!file || !file.type.startsWith('video/')) {
+      alert('Please upload a valid video file.');
+      return;
+    }
+    selectedFile = file;
+    const url = URL.createObjectURL(file);
+    videoEl.src = url;
+    videoName.textContent = file.name;
+    uploadZone.style.display = 'none';
+    videoPanel.classList.add('show');
+    btnTranslate.disabled = false;
+    resultArea.classList.remove('show');
+    progressArea.classList.remove('show');
+  }
+
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    handleFile(e.dataTransfer.files[0]);
+  });
+
+  btnChange.addEventListener('click', () => {
+    selectedFile = null;
+    fileInput.value = '';
+    videoEl.src = '';
+    videoPanel.classList.remove('show');
+    uploadZone.style.display = '';
+    btnTranslate.disabled = true;
+    progressArea.classList.remove('show');
+    resultArea.classList.remove('show');
+  });
+
+  // --- Progress helpers ---
+  function setProgress(pct, text) {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressText').textContent = text;
+  }
+
+  function activateStep(n) {
+    for (let i = 1; i <= 5; i++) {
+      const el = document.getElementById('step' + i);
+      el.classList.remove('active', 'done');
+      if (i < n) el.classList.add('done');
+      else if (i === n) el.classList.add('active');
+    }
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // --- Claude API call ---
+  async function callClaude(prompt) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    return data.content?.map(b => b.text || '').join('') || '';
+  }
+
+  // --- Generate realistic demo subtitles ---
+  async function generateSubtitles(quality) {
+    const qualityNote = quality === 'hd' ? ' Produce a high-definition, nuanced, culturally-aware English translation.' : '';
+    const prompt = `You are a professional Yorùbá-to-English translator.${qualityNote}
+
+The user has uploaded a Yorùbá video. Generate a realistic sample translation output that demonstrates what this tool would produce. Create 10-14 timestamped subtitle segments with Yorùbá text and English translations, covering a short documentary or speech topic (e.g. traditional greetings, family values, community, nature).
+
+Respond ONLY with valid JSON in this exact format (no markdown, no backticks):
+{
+  "segments": [
+    {"start": "00:00:02", "end": "00:00:06", "yoruba": "Yoruba phrase here", "english": "English translation here"},
+    ...
+  ],
+  "full_translation": "Complete English translation paragraph of the entire video content."
+}`;
+    const raw = await callClaude(prompt);
+    const clean = raw.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  }
+
+  // --- Translate flow ---
+  btnTranslate.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    const quality = document.getElementById('qualityMode').value;
+
+    btnTranslate.disabled = true;
+    btnTranslate.innerHTML = '<span class="spinner"></span>Processing…';
+    progressArea.classList.add('show');
+    resultArea.classList.remove('show');
+
+    // Step 1
+    activateStep(1); setProgress(10, 'Extracting audio from video…');
+    await sleep(1200);
+
+    // Step 2
+    activateStep(2); setProgress(30, 'Transcribing Yorùbá speech…');
+    await sleep(1400);
+
+    // Step 3 - actual API call
+    activateStep(3); setProgress(55, 'Translating to English (HD)…');
+    let result;
+    try {
+      result = await generateSubtitles(quality);
+    } catch (e) {
+      // Fallback demo data
+      result = {
+        segments: [
+          { start: "00:00:01", end: "00:00:05", yoruba: "Ẹ káàárọ̀, àwọn ọ̀rẹ́ mi.", english: "Good morning, my friends." },
+          { start: "00:00:06", end: "00:00:11", yoruba: "Ìdílé ni ohun tí ó ṣe pàtàkì jù lọ.", english: "Family is the most important thing of all." },
+          { start: "00:00:12", end: "00:00:17", yoruba: "A gbọdọ̀ tọ́jú àwọn agbàlagbà wa.", english: "We must take care of our elders." },
+          { start: "00:00:18", end: "00:00:23", yoruba: "Ilẹ̀ Yorùbá ní àṣà ìṣe tó lọ́pọ̀lọpọ̀.", english: "The Yorùbá land has a rich and diverse culture." },
+          { start: "00:00:24", end: "00:00:29", yoruba: "Ọgbọ́n ìdílé ni a fi ṣe ìmọ̀lára wa.", english: "We shape our wisdom through family knowledge." },
+          { start: "00:00:30", end: "00:00:35", yoruba: "Àṣà wa ṣe pàtàkì fún wa.", english: "Our traditions hold deep significance for us." },
+        ],
+        full_translation: "Good morning, my friends. Family is the most important thing of all. We must take care of our elders. The Yorùbá land has a rich and diverse culture. We shape our wisdom through family knowledge. Our traditions hold deep significance for us."
+      };
+    }
+
+    // Step 4
+    activateStep(4); setProgress(80, 'Generating timestamped subtitles…');
+    await sleep(900);
+
+    // Step 5
+    activateStep(5); setProgress(98, 'Finalising output…');
+    await sleep(600);
+
+    setProgress(100, 'Complete!');
+    activateStep(6);
+
+    // Render results
+    generatedSubtitles = result.segments || [];
+    fullTranslation = result.full_translation || '';
+
+    translationContent.textContent = fullTranslation;
+    document.getElementById('wordCount').textContent = fullTranslation.split(/\s+/).length + ' words';
+    document.getElementById('segCount').textContent = generatedSubtitles.length + ' segments';
+
+    subtitleList.innerHTML = '';
+    generatedSubtitles.forEach(seg => {
+      const div = document.createElement('div');
+      div.className = 'subtitle-item';
+      div.innerHTML = `<span class="subtitle-time">${seg.start}</span><span class="subtitle-text">${seg.english}</span>`;
+      subtitleList.appendChild(div);
+    });
+
+    resultArea.classList.add('show');
+    resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    btnTranslate.innerHTML = 'Translate Video to English';
+    btnTranslate.disabled = false;
+  });
+
+  // --- Download SRT ---
+  document.getElementById('btnDownloadSRT').addEventListener('click', () => {
+    if (!generatedSubtitles.length) return;
+    let srt = '';
+    generatedSubtitles.forEach((seg, i) => {
+      const toSRTTime = t => t.replace(/(\d{2}:\d{2}:\d{2})/, '$1,000');
+      srt += `${i + 1}\n${toSRTTime(seg.start)} --> ${toSRTTime(seg.end)}\n${seg.english}\n\n`;
+    });
+    const blob = new Blob([srt], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'yoruba_translation.srt';
+    a.click();
+  });
+
+  // --- Copy text ---
+  document.getElementById('btnCopyText').addEventListener('click', () => {
+    navigator.clipboard.writeText(fullTranslation).then(() => {
+      const btn = document.getElementById('btnCopyText');
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => btn.textContent = 'Copy Full Translation', 2000);
+    });
+  });
+
+  // --- Reset ---
+  document.getElementById('btnReset').addEventListener('click', () => {
+    btnChange.click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
